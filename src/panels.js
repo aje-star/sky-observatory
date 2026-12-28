@@ -1,3 +1,5 @@
+import { listPosts, periodOf, agoText } from './store.js';
+
 const $ = (id) => document.getElementById(id);
 const REG = { 경기: [1, 0], 강원: [3, 0], 인천: [0, 1], 서울: [1, 1], 충북: [2, 1], 경북: [3, 1], 충남: [0, 2], 세종: [1, 2], 대전: [2, 2], 대구: [3, 2], 울산: [4, 2], 전북: [1, 3], 경남: [3, 3], 부산: [4, 3], 전남: [1, 4], 광주: [2, 4], 제주: [1, 5] };
 const OPEN = ['서울', '인천', '제주', '강원'];
@@ -6,12 +8,12 @@ const MOODS = ['😊', '😌', '🥹', '😴', '🔥'];
 const FONT = 'system-ui,"Malgun Gothic",sans-serif';
 
 const st = document.createElement('style');
-st.textContent = `#nav{position:fixed;right:14px;top:14px;display:flex;gap:8px;z-index:5}#nav button{flex:none;padding:9px 14px;font-size:13px;border-radius:999px;box-shadow:0 4px 14px rgba(120,90,170,.3)}#pm{position:fixed;inset:0;background:rgba(60,40,100,.45);display:none;align-items:center;justify-content:center;z-index:11}#pm.on{display:flex}#pbox{background:#fff8fd;border-radius:24px;padding:18px;width:min(94vw,400px);max-height:92vh;overflow:auto;color:#4a3f6b;box-shadow:0 12px 40px rgba(80,50,140,.35)}#pbox h3{margin:0 0 4px;font-size:17px}.sub{font-size:12px;opacity:.7;margin-bottom:10px;line-height:1.4}#chips{display:flex;gap:5px;margin-bottom:8px}.pc{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:12px;background:#efe6fb;cursor:pointer;border:2px solid transparent}.pc.sel{background:#fff;border-color:#b9a0f2}#mapg{position:relative;width:100%;aspect-ratio:5/6}.tile{position:absolute;width:18.5%;height:15%;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .8s}.tile.sel{outline:3px solid #4a3f6b}.tile.open::after{content:'●';position:absolute;top:2px;right:6px;font-size:8px}#minfo{min-height:34px;font-size:12px;margin:8px 0}#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}.dh{font-size:11px;text-align:center;opacity:.6}.dc{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;background:#f1eafa;color:#8c7fb0;border:2px solid #fff}.dc.on{box-shadow:0 2px 6px rgba(0,0,0,.18);color:#fff}#mhead{display:flex;align-items:center;justify-content:space-between;margin-top:6px}#mhead b{font-size:15px}#mhead span{cursor:pointer;padding:4px 12px;font-size:18px}#mprev{display:none;width:100%;margin-top:10px;border-radius:16px}`;
+st.textContent = `#nav{position:fixed;right:14px;top:14px;display:flex;gap:8px;z-index:5}#nav button{flex:none;padding:9px 14px;font-size:13px;border-radius:999px;box-shadow:0 4px 14px rgba(120,90,170,.3)}#pm{position:fixed;inset:0;background:rgba(60,40,100,.45);display:none;align-items:center;justify-content:center;z-index:11}#pm.on{display:flex}#pbox{background:#fff8fd;border-radius:24px;padding:18px;width:min(94vw,400px);max-height:92vh;overflow:auto;color:#4a3f6b;box-shadow:0 12px 40px rgba(80,50,140,.35)}#pbox h3{margin:0 0 4px;font-size:17px}.sub{font-size:12px;opacity:.7;margin-bottom:10px;line-height:1.4}#chips{display:flex;gap:5px;margin-bottom:8px}.pc{flex:1;text-align:center;font-size:12px;padding:6px 0;border-radius:12px;background:#efe6fb;cursor:pointer;border:2px solid transparent}.pc.sel{background:#fff;border-color:#b9a0f2}#mapg{position:relative;width:100%;aspect-ratio:5/6}.tile{position:absolute;width:18.5%;height:15%;border-radius:14px;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.15);font-size:11px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .8s,opacity .8s;opacity:.55}.tile.live{opacity:1;box-shadow:0 0 0 3px rgba(185,160,242,.95),0 2px 8px rgba(0,0,0,.2)}.tile.sel{outline:3px solid #4a3f6b}#minfo{min-height:34px;font-size:12px;margin:8px 0}#cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin:10px 0}.dh{font-size:11px;text-align:center;opacity:.6}.dc{aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;background:#f1eafa;color:#8c7fb0;border:2px solid #fff}.dc.on{box-shadow:0 2px 6px rgba(0,0,0,.18);color:#fff}#mhead{display:flex;align-items:center;justify-content:space-between;margin-top:6px}#mhead b{font-size:15px}#mhead span{cursor:pointer;padding:4px 12px;font-size:18px}#mprev{display:none;width:100%;margin-top:10px;border-radius:16px}`;
 document.head.appendChild(st);
 
 const nav = document.createElement('div');
 nav.id = 'nav';
-nav.innerHTML = '<button id="nmap">하늘 지도</button><button id="nalb" class="alt">내 앨범</button>';
+nav.innerHTML = '<button id="nup">☁ 올리기</button><button id="nmap" class="alt">지도</button><button id="nalb" class="alt">앨범</button>';
 document.body.appendChild(nav);
 const pm = document.createElement('div');
 pm.id = 'pm';
@@ -28,27 +30,49 @@ const hash = (s) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 1000, 7
 
 let per = 3, sel = null;
 function skyOf(n, p) { const y = REG[n][1]; const k = Math.min(1, (y / 5) * 0.8 + ((hash(n) % 100) / 100) * 0.2); return mixHex(PER[p][1], PER[p][2], k); }
-function paint() {
-  document.querySelectorAll('.tile').forEach((t) => { t.style.background = skyOf(t.dataset.n, per); t.classList.toggle('sel', t.dataset.n === sel); });
-  document.querySelectorAll('.pc').forEach((c, i) => c.classList.toggle('sel', i === per));
+function dataOf(n, p) {
+  const now = Date.now(), week = 7 * 86400000;
+  const l = listPosts().filter((x) => x.region === n && now - x.ts < week && periodOf(new Date(x.ts).getHours()) === p);
+  if (l.length) return { hex: l[l.length - 1].hex, post: l[l.length - 1] };
+  return { hex: skyOf(n, p), post: null };
 }
-function openMap() {
-  sel = null;
-  box.innerHTML = '<h3>오늘의 하늘 지도</h3><div class="sub">지금은 샘플 데이터예요. 서비스에서는 사용자가 올린 하늘색으로 지역이 채워집니다. 점(●)이 있는 지역은 직접 가 볼 수 있어요.</div><div id="chips"></div><div id="mapg"></div><div id="minfo">지역을 눌러 보세요</div><div class="row"><button id="mgo">여기로 이동</button><button id="mplay" class="alt">타임랩스 ▶</button><button id="mclose" class="alt">닫기</button></div>';
+function showInfo(n) {
+  const d = dataOf(n, per);
+  $('minfo').textContent = d.post
+    ? n + ' · ' + d.post.name + ' ' + d.hex + (d.post.memo ? ' · "' + d.post.memo + '"' : '') + ' · ' + agoText(d.post.ts) + ' · 내가 올린 하늘'
+    : n + ' · ' + PER[per][0] + ' 샘플 하늘 · 아직 올라온 하늘이 없어요. 첫 하늘을 올려 보세요!';
+}
+function paint() {
+  document.querySelectorAll('.tile').forEach((t) => {
+    const d = dataOf(t.dataset.n, per);
+    t.style.background = d.hex;
+    t.classList.toggle('live', !!d.post);
+    t.classList.toggle('sel', t.dataset.n === sel);
+  });
+  document.querySelectorAll('.pc').forEach((c, i) => c.classList.toggle('sel', i === per));
+  if (sel) showInfo(sel);
+}
+function openMap(selRegion) {
+  sel = selRegion && REG[selRegion] ? selRegion : null;
+  per = periodOf(new Date().getHours());
+  const today = new Date().toDateString();
+  const cnt = listPosts().filter((x) => new Date(x.ts).toDateString() === today).length;
+  box.innerHTML = '<h3>전국 하늘 지도</h3><div class="sub">지금까지 이 기기에서 올린 하늘이 해당 지역 타일을 채워요. 흐린 타일은 샘플 색이에요. 오늘 올린 하늘 ' + cnt + '개</div><div id="chips"></div><div id="mapg"></div><div id="minfo">지역을 눌러 보세요</div><div class="row"><button id="mup">여기에 하늘 올리기</button><button id="mplay" class="alt">타임랩스 ▶</button></div><div class="row"><button id="mgo" class="alt">월드에서 보기</button><button id="mclose" class="alt">닫기</button></div>';
   const g = $('mapg');
   for (const n in REG) {
     const t = document.createElement('div');
-    t.className = 'tile' + (OPEN.includes(n) ? ' open' : ''); t.dataset.n = n; t.textContent = n;
+    t.className = 'tile'; t.dataset.n = n; t.textContent = n;
     t.style.left = REG[n][0] * 20 + 0.5 + '%'; t.style.top = REG[n][1] * 16.5 + '%';
-    t.onclick = () => { sel = n; paint(); $('minfo').textContent = n + ' · ' + skyOf(n, per) + ' · ' + PER[per][0] + ' 하늘 · ' + (1 + (hash(n) % 25)) + '분 전 (샘플)' + (OPEN.includes(n) ? ' · 이동 가능' : ' · 준비 중'); };
+    t.onclick = () => { sel = n; paint(); };
     g.appendChild(t);
   }
   PER.forEach((p, i) => { const c = document.createElement('div'); c.className = 'pc'; c.textContent = p[0]; c.onclick = () => { per = i; paint(); }; $('chips').appendChild(c); });
   $('mclose').onclick = closeP;
+  $('mup').onclick = () => { const r = sel; closeP(); window.dispatchEvent(new CustomEvent('open-upload', { detail: { region: r } })); };
   $('mgo').onclick = () => {
-    if (!sel) { $('minfo').textContent = '먼저 이동할 지역을 눌러 주세요.'; return; }
+    if (!sel) { $('minfo').textContent = '먼저 보고 싶은 지역을 눌러 주세요.'; return; }
     if (OPEN.includes(sel)) { window.dispatchEvent(new CustomEvent('goto-region', { detail: sel })); closeP(); }
-    else $('minfo').textContent = sel + '은(는) 아직 준비 중이에요. 서울, 인천, 제주, 강원에서 먼저 만나요.';
+    else $('minfo').textContent = sel + ' 월드는 아직 준비 중이에요. 서울, 인천, 제주, 강원에서 먼저 만나요.';
   };
   $('mplay').onclick = () => {
     if (timer) { clearInterval(timer); timer = null; $('mplay').textContent = '타임랩스 ▶'; return; }
@@ -96,7 +120,7 @@ function openAlbum() {
   const y = ym.getFullYear(), m = ym.getMonth();
   const byDay = monthList(y, m);
   const days = new Date(y, m + 1, 0).getDate(), off = new Date(y, m, 1).getDay();
-  box.innerHTML = '<h3>내 하늘 앨범</h3><div class="sub">기분과 함께 남긴 하늘이 날짜마다 채워져요.</div><div id="mhead"><span id="pp">‹</span><b>' + y + '년 ' + (m + 1) + '월</b><span id="pn">›</span></div><div id="cal"></div><img id="mprev" alt=""/><div class="row"><button id="mk">월간 카드 만들기</button><button id="mclose" class="alt">닫기</button></div><div id="minfo"></div>';
+  box.innerHTML = '<h3>내 하늘 앨범</h3><div class="sub">올린 하늘이 날짜마다 채워져요.</div><div id="mhead"><span id="pp">‹</span><b>' + y + '년 ' + (m + 1) + '월</b><span id="pn">›</span></div><div id="cal"></div><img id="mprev" alt=""/><div class="row"><button id="mk">월간 카드 만들기</button><button id="mclose" class="alt">닫기</button></div><div id="minfo"></div>';
   const cal = $('cal');
   '일월화수목금토'.split('').forEach((d) => { const h = document.createElement('div'); h.className = 'dh'; h.textContent = d; cal.appendChild(h); });
   for (let i = 0; i < off; i++) cal.appendChild(document.createElement('div'));
@@ -111,12 +135,14 @@ function openAlbum() {
   $('mclose').onclick = closeP;
   $('mk').onclick = () => {
     const list = Object.keys(byDay).map(Number).sort((a, b) => a - b).map((k) => byDay[k]);
-    if (!list.length) { $('minfo').textContent = '이 달에는 아직 남긴 하늘이 없어요. 메인 화면에서 기분을 남겨 보세요.'; return; }
+    if (!list.length) { $('minfo').textContent = '이 달에는 아직 올린 하늘이 없어요. 하늘을 올려 보세요.'; return; }
     const c = monthCard(y, m, list);
     $('mprev').src = c.toDataURL('image/png'); $('mprev').style.display = 'block';
     c.toBlob((b) => { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'sky-month-' + y + '-' + String(m + 1).padStart(2, '0') + '.png'; a.click(); });
   };
   pm.classList.add('on');
 }
-$('nmap').onclick = openMap;
+$('nup').onclick = () => window.dispatchEvent(new CustomEvent('open-upload', { detail: {} }));
+$('nmap').onclick = () => openMap();
 $('nalb').onclick = () => { ym = new Date(); openAlbum(); };
+window.addEventListener('open-map', (e) => openMap(e.detail && e.detail.region));
