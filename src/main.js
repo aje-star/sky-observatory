@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { buildRegion } from './regions.js';
+import { attachModel, updateModels } from './models.js';
 import './travel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -13,6 +14,13 @@ $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xffffff, 50, 200);
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+
+const NPC_MODELS = {
+  서울: ['Donkey', 'Cow', 'Alpaca', 'Deer'],
+  인천: ['Alpaca', 'Bull', 'Deer', 'Cow'],
+  제주: ['Cow', 'Donkey', 'Deer', 'Alpaca'],
+  강원: ['Deer', 'Bull', 'Alpaca', 'Donkey'],
+};
 
 let seed = 11;
 const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
@@ -256,7 +264,12 @@ try { avatarColor = localStorage.getItem('skyavatar') || avatarColor; } catch (e
 const bodyMat = new THREE.MeshStandardMaterial({ color: avatarColor, roughness: 0.9 });
 const player = makeAvatar(bodyMat, '나');
 scene.add(player);
-window.addEventListener('avatar-color', (e) => bodyMat.color.set(e.detail));
+attachModel(player, 'Fox').then((ok) => { if (ok) player.userData.tint(avatarColor); });
+window.addEventListener('avatar-color', (e) => {
+  avatarColor = e.detail;
+  bodyMat.color.set(e.detail);
+  if (player.userData.tint) player.userData.tint(e.detail);
+});
 
 let curR = null, regionGroup = null, npcs = [], px = 0, pz = 10, faceY = 0;
 const hgt = (x, z) => (curR && curR.height ? curR.height(x, z) : 0);
@@ -267,7 +280,11 @@ function goRegion(name) {
     scene.remove(regionGroup);
     regionGroup.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
   }
-  npcs.forEach((n) => scene.remove(n.g));
+  npcs.forEach((n) => {
+    scene.remove(n.g);
+    n.g.userData.dead = true;
+    if (n.g.userData.dispose) n.g.userData.dispose();
+  });
   npcs = [];
   curR = buildRegion(name);
   regionGroup = curR.group;
@@ -287,10 +304,12 @@ function goRegion(name) {
     l.gl.position.copy(l.bulb.position);
     l.pl.position.copy(l.bulb.position);
   });
-  npcs = curR.npcs.map(([n, color, x, z]) => {
+  npcs = curR.npcs.map(([n, color, x, z], i) => {
     const g = makeAvatar(soft(color), n);
     g.position.set(x, hgt(x, z), z);
     scene.add(g);
+    const kind = (NPC_MODELS[name] || [])[i];
+    if (kind) attachModel(g, kind);
     return { g, home: [x, z], tgt: [x, z], wait: Math.random() * 3, moving: false };
   });
   px = curR.spawn[0]; pz = curR.spawn[1];
@@ -373,7 +392,8 @@ function loop() {
   da = Math.atan2(Math.sin(da), Math.cos(da));
   player.rotation.y += da * Math.min(1, dt * 10);
   const py = hgt(px, pz);
-  player.position.set(px, py + (moving ? Math.abs(Math.sin(t * 10)) * 0.08 : 0), pz);
+  player.position.set(px, py + (moving && !player.userData.model ? Math.abs(Math.sin(t * 10)) * 0.08 : 0), pz);
+  if (player.userData.setMoving) player.userData.setMoving(moving);
   const D = 7;
   camera.position.set(px + Math.sin(yaw) * Math.cos(pitch) * D, py + 2.2 + Math.sin(pitch) * D, pz + Math.cos(yaw) * Math.cos(pitch) * D);
   camera.position.y = Math.max(camera.position.y, hgt(camera.position.x, camera.position.z) + 0.8);
@@ -394,8 +414,10 @@ function loop() {
         n.tgt = [n.home[0] + Math.cos(a) * rr, n.home[1] + Math.sin(a) * rr];
       }
     }
-    p.y = hgt(p.x, p.z) + (n.moving ? Math.abs(Math.sin(t * 9)) * 0.07 : 0);
+    p.y = hgt(p.x, p.z) + (n.moving && !n.g.userData.model ? Math.abs(Math.sin(t * 9)) * 0.07 : 0);
+    if (n.g.userData.setMoving) n.g.userData.setMoving(n.moving);
   }
+  updateModels(dt);
   if (curR && curR.update) curR.update(dt, t);
   for (const c of clouds) { c.position.x += dt * 0.8; if (c.position.x > 140) c.position.x = -140; }
   starMat.size = 3.2 + Math.sin(t * 2) * 0.5;
