@@ -157,7 +157,7 @@ function jeju() {
   return {
     group: g, ground: 0xc8e8b0, far: [0xbfe8b8, 0xcdeec0, 0xb8e0cc], spawn: [0, 10], solids,
     lamps: [[-4, 5], [4, 5], [-7, -2], [7, -2]],
-    npcs: [['감귄 농부', 0xffb347, 10, 2], ['돌하르방 친구', 0xb9b3b3, 0, -3], ['바람 여행자', 0x9fd8f5, -8, 6], ['오름 산책러', 0xa8e6cf, -12, -3]],
+    npcs: [['감귤 농부', 0xffb347, 10, 2], ['돌하르방 친구', 0xb9b3b3, 0, -3], ['바람 여행자', 0x9fd8f5, -8, 6], ['오름 산책러', 0xa8e6cf, -12, -3]],
   };
 }
 
@@ -185,7 +185,7 @@ function gangwon() {
   return {
     group: g, ground: 0xe6eefb, far: [0xdfe8f6, 0xe9eff9, 0xd5e2f3], spawn: [0, 10], snow: true, solids,
     lamps: [[-3, 5], [3, 5], [-6, -2], [6, 2]],
-    npcs: [['스키어', 0xf6a6c8, 6, -2], ['눈사람 친구', 0xffffff, -5, 4], ['산장 주인', 0xffd27a, -9, -4], ['눈썸매러', 0x9fd8f5, 2, -10]],
+    npcs: [['스키어', 0xf6a6c8, 6, -2], ['눈사람 친구', 0xffffff, -5, 4], ['산장 주인', 0xffd27a, -9, -4], ['눈썰매러', 0x9fd8f5, 2, -10]],
   };
 }
 
