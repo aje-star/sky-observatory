@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { buildRegion } from './regions.js';
 import { attachModel, updateModels } from './models.js';
+import { initFx } from './fx.js';
 import './travel.js';
 
 const $ = (id) => document.getElementById(id);
@@ -14,6 +15,7 @@ $('app').appendChild(renderer.domElement);
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xffffff, 50, 200);
 const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 600);
+const fx = initFx(renderer, scene, camera);
 
 const NPC_MODELS = {
   서울: ['Donkey', 'Cow', 'Alpaca', 'Deer'],
@@ -462,7 +464,7 @@ function loop() {
   } else {
     ssMat.opacity = 0;
   }
-  renderer.render(scene, camera);
+  fx.render();
   requestAnimationFrame(loop);
 }
 loop();
@@ -471,4 +473,5 @@ window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(window.innerWidth, window.innerHeight);
+  fx.resize(window.innerWidth, window.innerHeight);
 });
