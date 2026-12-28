@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>하늘 관측소 (테스트)</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;font-family:system-ui,sans-serif;background:#000}
+  #app{position:fixed;inset:0}
+  #hud{position:fixed;left:12px;top:12px;right:12px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.6);pointer-events:none;font-size:14px;line-height:1.5}
+  #panel{position:fixed;left:12px;right:12px;bottom:12px;max-width:420px;background:rgba(0,0,0,.45);border-radius:12px;padding:12px;color:#fff;backdrop-filter:blur(6px)}
+  #panel input{width:100%}
+  #swatch{display:inline-block;width:18px;height:18px;border-radius:50%;vertical-align:middle;border:1px solid #fff;margin-right:6px}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="hud">드래그: 시선 · WASD/방향키: 이동 · 관측소 문 앞에서 E: 하늘 기록</div>
+<div id="panel">
+  <div><span id="swatch"></span><b id="skyname"></b> <span id="skyhex"></span></div>
+  <div style="margin:6px 0 2px">시간: <span id="clock"></span></div>
+  <input id="time" type="range" min="0" max="24" step="0.05" value="17.5" />
+  <div id="msg" style="margin-top:6px;min-height:20px"></div>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
