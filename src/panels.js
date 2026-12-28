@@ -1,4 +1,4 @@
-import { listPosts, periodOf, agoText } from './store.js';
+import { listPosts, periodOf, agoText, refreshPosts, isRemote } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const REG = { 경기: [1, 0], 강원: [3, 0], 인천: [0, 1], 서울: [1, 1], 충북: [2, 1], 경북: [3, 1], 충남: [0, 2], 세종: [1, 2], 대전: [2, 2], 대구: [3, 2], 울산: [4, 2], 전북: [1, 3], 경남: [3, 3], 부산: [4, 3], 전남: [1, 4], 광주: [2, 4], 제주: [1, 5] };
@@ -39,7 +39,7 @@ function dataOf(n, p) {
 function showInfo(n) {
   const d = dataOf(n, per);
   $('minfo').textContent = d.post
-    ? n + ' · ' + d.post.name + ' ' + d.hex + (d.post.memo ? ' · "' + d.post.memo + '"' : '') + ' · ' + agoText(d.post.ts) + ' · 내가 올린 하늘'
+    ? n + ' · ' + d.post.name + ' ' + d.hex + (d.post.memo ? ' · "' + d.post.memo + '"' : '') + ' · ' + agoText(d.post.ts) + ' · ' + (isRemote ? '올라온 하늘' : '내가 올린 하늘')
     : n + ' · ' + PER[per][0] + ' 샘플 하늘 · 아직 올라온 하늘이 없어요. 첫 하늘을 올려 보세요!';
 }
 function paint() {
@@ -57,7 +57,10 @@ function openMap(selRegion) {
   per = periodOf(new Date().getHours());
   const today = new Date().toDateString();
   const cnt = listPosts().filter((x) => new Date(x.ts).toDateString() === today).length;
-  box.innerHTML = '<h3>전국 하늘 지도</h3><div class="sub">지금까지 이 기기에서 올린 하늘이 해당 지역 타일을 채워요. 흐린 타일은 샘플 색이에요. 오늘 올린 하늘 ' + cnt + '개</div><div id="chips"></div><div id="mapg"></div><div id="minfo">지역을 눌러 보세요</div><div class="row"><button id="mup">여기에 하늘 올리기</button><button id="mplay" class="alt">타임랩스 ▶</button></div><div class="row"><button id="mgo" class="alt">월드에서 보기</button><button id="mclose" class="alt">닫기</button></div>';
+  const subText = isRemote
+    ? '전국 사용자가 올린 하늘이 실시간으로 해당 지역 타일을 채워요. 흐린 타일은 아직 올라온 하늘이 없는 곳(샘플 색)이에요. 오늘 올라온 하늘 '
+    : '지금까지 이 기기에서 올린 하늘이 해당 지역 타일을 채워요. 흐린 타일은 샘플 색이에요. 오늘 올린 하늘 ';
+  box.innerHTML = '<h3>전국 하늘 지도</h3><div class="sub">' + subText + '<span id="mcnt">' + cnt + '</span>개</div><div id="chips"></div><div id="mapg"></div><div id="minfo">지역을 눌러 보세요</div><div class="row"><button id="mup">여기에 하늘 올리기</button><button id="mplay" class="alt">타임랩스 ▶</button></div><div class="row"><button id="mgo" class="alt">월드에서 보기</button><button id="mclose" class="alt">닫기</button></div>';
   const g = $('mapg');
   for (const n in REG) {
     const t = document.createElement('div');
@@ -81,7 +84,15 @@ function openMap(selRegion) {
   };
   paint();
   pm.classList.add('on');
+  refreshPosts().then(() => { if (pm.classList.contains('on') && $('mapg')) refreshMap(); });
 }
+function refreshMap() {
+  const today = new Date().toDateString();
+  const c = $('mcnt');
+  if (c) c.textContent = listPosts().filter((x) => new Date(x.ts).toDateString() === today).length;
+  paint();
+}
+window.addEventListener('posts-changed', () => { if (pm.classList.contains('on') && $('mapg')) refreshMap(); });
 
 let ym = new Date();
 function loadDiary() { try { return JSON.parse(localStorage.getItem('skydiary') || '[]'); } catch (e) { return []; } }

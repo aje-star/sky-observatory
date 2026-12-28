@@ -14,18 +14,87 @@ const COLOR_NAMES = [
   ['#9aa3ad', '흐린 잿빛 하늘'], ['#e8eef2', '하얀 구름빛'], ['#bfe8d8', '민트빛 하늘'], ['#ffe9a8', '노란 햇살빛'],
 ];
 
-const KEY = 'skyposts';
+const URL_ = import.meta.env.VITE_SUPABASE_URL;
+const KEY_ = import.meta.env.VITE_SUPABASE_ANON_KEY;
+export const isRemote = !!(URL_ && KEY_);
+
+const LKEY = 'skyposts';
+function loadLocal() {
+  try { return JSON.parse(localStorage.getItem(LKEY) || '[]'); } catch (e) { return []; }
+}
+let localRows = loadLocal();
+let remoteRows = [];
+let client = null;
+
+const notify = () => window.dispatchEvent(new Event('posts-changed'));
+
+export function newId() {
+  if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    return (c === 'x' ? r : (r & 3) | 8).toString(16);
+  });
+}
+
+async function getClient() {
+  if (!isRemote) return null;
+  if (!client) {
+    const { createClient } = await import('@supabase/supabase-js');
+    client = createClient(URL_, KEY_, { realtime: { params: { eventsPerSecond: 5 } } });
+  }
+  return client;
+}
+
+const rowToPost = (r) => ({ id: r.id, ts: new Date(r.created_at).getTime(), region: r.region, hex: r.hex, name: r.name, memo: r.memo || '' });
 
 export function listPosts() {
-  try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch (e) { return []; }
+  const m = new Map();
+  localRows.forEach((p) => m.set(p.id, p));
+  remoteRows.forEach((p) => m.set(p.id, p));
+  return [...m.values()].sort((a, b) => a.ts - b.ts);
 }
 
-export function addPost(p) {
-  const l = listPosts();
-  l.push(p);
-  try { localStorage.setItem(KEY, JSON.stringify(l.slice(-300))); } catch (e) {}
-  return p;
+export async function refreshPosts() {
+  try {
+    const c = await getClient();
+    if (!c) return;
+    const since = new Date(Date.now() - 7 * 86400000).toISOString();
+    const { data, error } = await c.from('sky_posts').select('id,created_at,region,hex,name,memo').gte('created_at', since).order('created_at', { ascending: false }).limit(1000);
+    if (error) { console.warn('하늘을 불러오지 못했어요:', error.message); return; }
+    remoteRows = data.map(rowToPost).reverse();
+    notify();
+  } catch (e) { console.warn(e); }
 }
+
+function startLive() {
+  getClient().then((c) => {
+    if (!c) return;
+    c.channel('sky_posts_live')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'sky_posts' }, (payload) => {
+        remoteRows.push(rowToPost(payload.new));
+        notify();
+      })
+      .subscribe();
+  }).catch((e) => console.warn(e));
+}
+
+export async function addPost(p) {
+  localRows.push(p);
+  try { localStorage.setItem(LKEY, JSON.stringify(localRows.slice(-300))); } catch (e) {}
+  notify();
+  if (!isRemote) return { ok: true, remote: false };
+  try {
+    const c = await getClient();
+    const { error } = await c.from('sky_posts').insert({ id: p.id, region: p.region, hex: p.hex, name: p.name, memo: p.memo || null });
+    if (error) { console.warn('올리기 실패:', error.message); return { ok: false, remote: true }; }
+    return { ok: true, remote: true };
+  } catch (e) {
+    console.warn(e);
+    return { ok: false, remote: true };
+  }
+}
+
+if (isRemote) { refreshPosts(); startLive(); }
 
 export function periodOf(h) {
   if (h >= 4 && h < 6) return 0;

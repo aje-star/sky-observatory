@@ -1,4 +1,4 @@
-import { addPost, REGIONS, nameOfColor, nearestRegion } from './store.js';
+import { addPost, newId, REGIONS, nameOfColor, nearestRegion } from './store.js';
 
 const $ = (id) => document.getElementById(id);
 const PALETTE = ['#8fd0f5', '#cdeeff', '#7cc4f2', '#e8eef2', '#b8c4d0', '#9aa3ad', '#ffd2a1', '#f59db0', '#ff9a6b', '#7a6ab8', '#2f3270', '#bfe8d8'];
@@ -16,7 +16,7 @@ $('panel').insertBefore(btn, $('panel').firstChild);
 
 const m = document.createElement('div');
 m.id = 'um';
-m.innerHTML = '<div id="ubox"><h3>내 하늘 올리기</h3><div class="sub" style="font-size:12px;opacity:.7">사진을 찍거나 색을 골라 3초 안에 올려요. 올린 하늘은 지도의 내 지역을 채워요.</div><div class="row"><button id="uphoto">📷 사진으로</button><button id="upalb" class="alt">🎨 색 고르기</button></div><input id="ufile" type="file" accept="image/*" capture="environment" hidden /><div id="upv"></div><div id="upname">하늘색을 골라 주세요</div><div id="upal"></div><div class="row"><select id="ureg" style="flex:3"></select><button id="uloc" class="alt" style="flex:2">📍 내 위치</button></div><input id="umemo" maxlength="40" placeholder="한 줄 문구 (선택, 40자)" /><div class="row"><button id="upost">하늘 올리기</button><button id="uclose" class="alt">닫기</button></div><div id="uinfo"></div><img id="ucard" alt="" /><div class="row" id="uafter" style="display:none"><button id="usave">카드 저장</button><button id="ushare" class="alt">공유</button><button id="umap" class="alt">지도 보기</button></div></div>';
+m.innerHTML = '<div id="ubox"><h3>내 하늘 올리기</h3><div class="sub" style="font-size:12px;opacity:.7">사진을 찍거나 색을 골라 3초 안에 올려요. 올린 하늘은 지도의 내 지역을 채워요. 사진은 올라가지 않고 하늘색만 올라가요.</div><div class="row"><button id="uphoto">📷 사진으로</button><button id="upalb" class="alt">🎨 색 고르기</button></div><input id="ufile" type="file" accept="image/*" capture="environment" hidden /><div id="upv"></div><div id="upname">하늘색을 골라 주세요</div><div id="upal"></div><div class="row"><select id="ureg" style="flex:3"></select><button id="uloc" class="alt" style="flex:2">📍 내 위치</button></div><input id="umemo" maxlength="40" placeholder="한 줄 문구 (선택, 40자)" /><div class="row"><button id="upost">하늘 올리기</button><button id="uclose" class="alt">닫기</button></div><div id="uinfo"></div><img id="ucard" alt="" /><div class="row" id="uafter" style="display:none"><button id="usave">카드 저장</button><button id="ushare" class="alt">공유</button><button id="umap" class="alt">지도 보기</button></div></div>';
 document.body.appendChild(m);
 
 REGIONS.forEach((r) => { const o = document.createElement('option'); o.value = r; o.textContent = r; $('ureg').appendChild(o); });
@@ -139,12 +139,15 @@ function openUpload(region) {
   m.classList.add('on');
 }
 
-$('upost').onclick = () => {
+$('upost').onclick = async () => {
   if (!color) { info('먼저 하늘색을 골라 주세요. 사진을 찍거나 색 고르기를 눌러요.'); return; }
+  const upb = $('upost');
+  upb.disabled = true;
   const now = new Date();
   const region = $('ureg').value, memo = $('umemo').value.trim();
-  const p = { id: now.getTime(), ts: now.getTime(), region, hex: color, name: nameOfColor(color), memo };
-  addPost(p);
+  const p = { id: newId(), ts: now.getTime(), region, hex: color, name: nameOfColor(color), memo };
+  const res = await addPost(p);
+  upb.disabled = false;
   const date = now.getFullYear() + '.' + String(now.getMonth() + 1).padStart(2, '0') + '.' + String(now.getDate()).padStart(2, '0');
   const time = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
   try {
@@ -158,7 +161,9 @@ $('upost').onclick = () => {
   $('ucard').src = lastCanvas.toDataURL('image/png');
   $('ucard').style.display = 'block';
   $('uafter').style.display = 'flex';
-  info('올렸어요! ' + region + ' 지도에 내 하늘이 반영됐어요. (지금은 이 기기에만 저장돼요)');
+  info(res.remote
+    ? (res.ok ? '올렸어요! ' + region + ' 지도에 반영됐고, 다른 사람들에게도 보여요.' : '서버에 연결하지 못해 이 기기에만 저장했어요. 인터넷 연결을 확인해 주세요.')
+    : '올렸어요! ' + region + ' 지도에 내 하늘이 반영됐어요. (지금은 이 기기에만 저장돼요)');
 };
 
 function download(canvas) {
